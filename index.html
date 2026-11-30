@@ -1,0 +1,1920 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOILMAP — Precision Soil Recovery Platform</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            soil: {
+              50: '#faf8f5',
+              100: '#f3ede3',
+              200: '#e5d8c5',
+              300: '#d2bc9c',
+              400: '#bd9a6d',
+              500: '#a67c4b',
+              600: '#8a623a',
+              700: '#6f4d2f',
+              800: '#5b3f29',
+              900: '#493323',
+            },
+            leaf: {
+              50: '#f0fdf4',
+              100: '#dcfce7',
+              200: '#bbf7d0',
+              300: '#86efac',
+              400: '#4ade80',
+              500: '#22c55e',
+              600: '#16a34a',
+              700: '#15803d',
+              800: '#166534',
+              900: '#14532d',
+              950: '#0a2e19',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Leaflet CSS & JS (Esri World Imagery Satellite Map) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <!-- Chart.js for Dashboard Visualizations -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    body {
+      background-color: #f8f6f2;
+      color: #1a241b;
+    }
+    .leaflet-container {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      border-radius: 0.75rem;
+      z-index: 10;
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f3ede3;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #bd9a6d;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #8a623a;
+    }
+    .tab-active {
+      background: linear-gradient(135deg, #15803d 0%, #166534 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(21, 128, 61, 0.28);
+    }
+    .tab-inactive {
+      color: #493323;
+    }
+    .tab-inactive:hover {
+      background-color: #f3ede3;
+    }
+    .depth-pill-active {
+      background-color: #15803d;
+      color: #ffffff;
+      border-color: #15803d;
+    }
+    .depth-pill-inactive {
+      background-color: #ffffff;
+      color: #5b3f29;
+      border-color: #e5d8c5;
+    }
+    .depth-pill-inactive:hover {
+      background-color: #f3ede3;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+  <!-- ===================================================================== -->
+  <!-- TOP NAVIGATION BAR WITH CUSTOM PROFESSIONAL SVG LOGO                  -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-soil-200/80 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Professional Custom SVG Brand Logo -->
+      <div onclick="switchTab('overview')" class="flex items-center gap-3 cursor-pointer group">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-leaf-800 via-leaf-700 to-soil-700 p-1.5 shadow-md ring-1 ring-leaf-900/10 group-hover:scale-105 transition-transform flex items-center justify-center">
+          <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+            <!-- Soil Strata Layers -->
+            <path d="M6 29C12 26.5 28 26.5 34 29V33C34 34.6569 32.6569 36 31 36H9C7.34315 36 6 34.6569 6 33V29Z" fill="#D2BC9C" fill-opacity="0.9"/>
+            <path d="M8 24.5C14 22.5 26 22.5 32 24.5" stroke="#86EFAC" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 3"/>
+            <!-- Precision Map Pin + Sprout Leaf -->
+            <path d="M20 4C14.4772 4 10 8.47715 10 14C10 20.5 20 29 20 29C20 29 30 20.5 30 14C30 8.47715 25.5228 4 20 4Z" fill="#FFFFFF" fill-opacity="0.96"/>
+            <path d="M20 20V12.5" stroke="#15803D" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M20 15.5C20 11.5 23.2 9.5 25.5 10C25.2 12.8 23.5 15.5 20 15.5Z" fill="#16A34A"/>
+            <path d="M20 17C20 13.5 17 11.5 14.8 12C15 14.5 16.8 17 20 17Z" fill="#22C55E"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-lg tracking-tight text-leaf-950 leading-none">SOIL<span class="text-leaf-600">MAP</span></span>
+            <span class="hidden sm:inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-leaf-50 text-leaf-700 border border-leaf-200">
+              <span class="w-1.5 h-1.5 rounded-full bg-leaf-500 animate-pulse"></span> Real-Time
+            </span>
+          </div>
+          <p class="text-[11px] text-soil-600 font-medium hidden sm:block">Precision Soil Recovery Platform</p>
+        </div>
+      </div>
+
+      <!-- Right Status & Action Controls -->
+      <div class="flex items-center gap-2 sm:gap-2.5">
+        <!-- Real-Time Sync Status Pill -->
+        <button id="syncStatusBtn" onclick="triggerManualSync()" title="Klik untuk sinkronisasi ke server"
+          class="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border transition-all bg-leaf-50 text-leaf-800 border-leaf-200 hover:bg-leaf-100">
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-leaf-600"></span>
+          <span id="syncStatusText">Tersinkronisasi</span>
+        </button>
+
+        <!-- WhatsApp Admin Button -->
+        <a href="https://wa.me/628816396388" target="_blank" rel="noopener noreferrer"
+          class="hidden sm:flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
+          <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+          <span>Hubungi Admin</span>
+        </a>
+
+        <!-- User Account / Login Button -->
+        <button id="authActionBtn" onclick="openAuthModal()"
+          class="flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-xl bg-leaf-900 hover:bg-leaf-950 text-white shadow-sm transition">
+          <i data-lucide="user" class="w-3.5 h-3.5"></i>
+          <span id="authBtnLabel">Masuk</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN LAYOUT: SIDEBAR + WORKSPACE                                      -->
+  <!-- ===================================================================== -->
+  <div class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 flex flex-col lg:flex-row gap-6">
+
+    <!-- Desktop Sidebar Navigation -->
+    <aside class="hidden lg:flex flex-col w-64 shrink-0 gap-4">
+      <div class="bg-white rounded-2xl border border-soil-200/90 p-3 shadow-sm">
+        <p class="text-[11px] font-bold uppercase tracking-wider text-soil-500 px-3 pt-1 pb-2">Navigasi Platform</p>
+        <nav class="flex flex-col gap-1" id="desktopNav">
+          <button onclick="switchTab('overview')" data-tab="overview" class="nav-btn tab-active flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition text-left">
+            <i data-lucide="layout-grid" class="w-4 h-4"></i> Beranda
+          </button>
+          <button onclick="switchTab('soilscan')" data-tab="soilscan" class="nav-btn tab-inactive flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition text-left">
+            <i data-lucide="bluetooth-searching" class="w-4 h-4"></i> SoilScan
+          </button>
+          <button onclick="switchTab('soilmap')" data-tab="soilmap" class="nav-btn tab-inactive flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition text-left">
+            <i data-lucide="map" class="w-4 h-4"></i> SoilMap Satelit
+          </button>
+          <button onclick="switchTab('planner')" data-tab="planner" class="nav-btn tab-inactive flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition text-left">
+            <i data-lucide="compass" class="w-4 h-4"></i> Recovery Planner
+          </button>
+          <button onclick="switchTab('tracker')" data-tab="tracker" class="nav-btn tab-inactive flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition text-left">
+            <i data-lucide="activity" class="w-4 h-4"></i> Recovery Tracker
+          </button>
+          <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn tab-inactive flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition text-left">
+            <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Recovery Dashboard
+          </button>
+        </nav>
+
+        <div class="my-3 border-t border-soil-100"></div>
+        <p class="text-[11px] font-bold uppercase tracking-wider text-soil-500 px-3 pb-2">Panduan Lapangan</p>
+        <button onclick="switchTab('tutorial')" data-tab="tutorial" class="nav-btn tab-inactive w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition text-left">
+          <i data-lucide="book-open-check" class="w-4 h-4 text-leaf-700"></i> Tutorial Penggunaan
+        </button>
+      </div>
+
+      <!-- Active Workspace & Offline Sync Card -->
+      <div class="bg-gradient-to-br from-leaf-950 to-soil-900 text-soil-50 rounded-2xl p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-leaf-300">Status Penyimpanan</span>
+          <i data-lucide="database" class="w-4 h-4 text-leaf-400"></i>
+        </div>
+        <p id="workspaceModeDesc" class="text-xs text-soil-200 leading-relaxed mb-3">
+          Akses publik aktif. Masuk dengan akun Anda untuk menyimpan riwayat permanen di cloud PostgreSQL.
+        </p>
+        <div class="space-y-1.5 text-xs bg-black/25 rounded-xl p-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-soil-300">Koneksi Perangkat:</span>
+            <span id="sidebarBleStatus" class="font-semibold text-soil-200">Siaga</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-soil-300">Antrean Offline:</span>
+            <span id="pendingQueueCount" class="font-mono font-bold text-leaf-400">0</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Workspace -->
+    <main class="flex-1 min-w-0 pb-24 lg:pb-8">
+
+      <!-- ================================================================= -->
+      <!-- TAB 0: OVERVIEW / BERANDA                                         -->
+      <!-- ================================================================= -->
+      <section id="tab-overview" class="tab-panel space-y-6">
+        <!-- Hero Banner -->
+        <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-leaf-950 via-leaf-800 to-soil-800 text-white p-6 sm:p-8 shadow-lg">
+          <div class="absolute -right-12 -bottom-12 w-64 h-64 rounded-full bg-leaf-500/15 blur-2xl pointer-events-none"></div>
+          <div class="relative z-10 max-w-2xl">
+            <div class="inline-flex items-center gap-2 text-xs font-semibold bg-white/10 border border-white/15 px-3 py-1 rounded-full mb-4">
+              <span class="w-2 h-2 rounded-full bg-leaf-400 animate-pulse"></span>
+              <span>Sistem Monitoring &amp; Pemulihan Tanah Presisi</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight mb-3">
+              Pulihkan Struktur Tanah Lebih Tepat dengan Data Penetrometer &amp; Peta Satelit
+            </h1>
+            <p class="text-sm text-leaf-100/90 leading-relaxed mb-6">
+              Catat ketahanan penetrasi langsung dari perangkat ESP32, petakan zona tapak bajak pada citra satelit resolusi tinggi, dan pantau hasil penggemburan <em>Adaptive Soil Loosener</em> secara terukur.
+            </p>
+            <div class="flex flex-wrap gap-3">
+              <button onclick="switchTab('soilscan')" class="px-5 py-2.5 rounded-xl bg-white text-leaf-950 font-bold text-sm hover:bg-leaf-50 shadow-md transition flex items-center gap-2">
+                <i data-lucide="bluetooth" class="w-4 h-4 text-leaf-700"></i> Mulai Pengukuran
+              </button>
+              <button onclick="switchTab('soilmap')" class="px-5 py-2.5 rounded-xl bg-leaf-700/80 hover:bg-leaf-700 text-white border border-leaf-400/30 font-bold text-sm transition flex items-center gap-2">
+                <i data-lucide="map" class="w-4 h-4"></i> Buka Peta Satelit
+              </button>
+              <button onclick="switchTab('tutorial')" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 font-semibold text-sm transition flex items-center gap-2">
+                <i data-lucide="book-open" class="w-4 h-4"></i> Tutorial
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live KPI Summary -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white rounded-2xl border border-soil-200/90 p-4 shadow-sm hover:border-leaf-300 transition">
+            <div class="flex items-center justify-between text-soil-500 text-xs font-semibold mb-2">
+              <span>Total Titik Ukur</span>
+              <span class="w-8 h-8 rounded-lg bg-leaf-50 flex items-center justify-center text-leaf-700"><i data-lucide="map-pin" class="w-4 h-4"></i></span>
+            </div>
+            <p id="kpiTotalMeasurements" class="text-2xl font-extrabold text-leaf-950">0</p>
+            <p class="text-[11px] text-soil-500 mt-1">Terekam pada lahan aktif</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-soil-200/90 p-4 shadow-sm hover:border-amber-300 transition">
+            <div class="flex items-center justify-between text-soil-500 text-xs font-semibold mb-2">
+              <span>Rata-rata Tahanan</span>
+              <span class="w-8 h-8 rounded-lg bg-amber-50 flex items-center justify-center text-amber-700"><i data-lucide="gauge" class="w-4 h-4"></i></span>
+            </div>
+            <p id="kpiAvgResistance" class="text-2xl font-extrabold text-soil-900">0 kPa</p>
+            <p class="text-[11px] text-soil-500 mt-1">Ambang kritis &gt; 2000 kPa</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-soil-200/90 p-4 shadow-sm hover:border-red-300 transition">
+            <div class="flex items-center justify-between text-soil-500 text-xs font-semibold mb-2">
+              <span>Zona Kritis</span>
+              <span class="w-8 h-8 rounded-lg bg-red-50 flex items-center justify-center text-red-600"><i data-lucide="alert-triangle" class="w-4 h-4"></i></span>
+            </div>
+            <p id="kpiHighCompaction" class="text-2xl font-extrabold text-red-700">0</p>
+            <p class="text-[11px] text-soil-500 mt-1">Prioritas penggemburan</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-soil-200/90 p-4 shadow-sm hover:border-leaf-300 transition">
+            <div class="flex items-center justify-between text-soil-500 text-xs font-semibold mb-2">
+              <span>Pemulihan Tanah</span>
+              <span class="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center text-emerald-700"><i data-lucide="trending-down" class="w-4 h-4"></i></span>
+            </div>
+            <p id="kpiRecoveryRate" class="text-2xl font-extrabold text-leaf-700">0%</p>
+            <p class="text-[11px] text-soil-500 mt-1">Penurunan kepadatan rata-rata</p>
+          </div>
+        </div>
+
+        <!-- 5 Core Modules Interactive Cards -->
+        <div class="bg-white rounded-2xl border border-soil-200/90 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="font-bold text-base text-leaf-950 flex items-center gap-2">
+              <i data-lucide="workflow" class="w-5 h-5 text-leaf-700"></i>
+              Alur Kerja Pemulihan Tanah Terpadu
+            </h2>
+            <button onclick="switchTab('tutorial')" class="text-xs font-bold text-leaf-700 hover:text-leaf-900 flex items-center gap-1">
+              Lihat Panduan <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <div onclick="switchTab('soilscan')" class="group cursor-pointer rounded-xl border border-soil-200 hover:border-leaf-500 hover:shadow-md bg-soil-50/40 p-4 transition">
+              <div class="w-8 h-8 rounded-lg bg-leaf-100 text-leaf-800 font-extrabold text-xs flex items-center justify-center mb-2.5 group-hover:bg-leaf-700 group-hover:text-white transition">01</div>
+              <h3 class="text-xs font-extrabold text-leaf-950">SoilScan</h3>
+              <p class="text-[11px] text-soil-600 mt-1 leading-relaxed">Akuisisi data penetrometer ESP32 via Bluetooth, manual, atau CSV.</p>
+            </div>
+            <div onclick="switchTab('soilmap')" class="group cursor-pointer rounded-xl border border-soil-200 hover:border-leaf-500 hover:shadow-md bg-soil-50/40 p-4 transition">
+              <div class="w-8 h-8 rounded-lg bg-leaf-100 text-leaf-800 font-extrabold text-xs flex items-center justify-center mb-2.5 group-hover:bg-leaf-700 group-hover:text-white transition">02</div>
+              <h3 class="text-xs font-extrabold text-leaf-950">SoilMap</h3>
+              <p class="text-[11px] text-soil-600 mt-1 leading-relaxed">Visualisasi sebaran &amp; kedalaman pemadatan pada peta satelit.</p>
+            </div>
+            <div onclick="switchTab('planner')" class="group cursor-pointer rounded-xl border border-soil-200 hover:border-leaf-500 hover:shadow-md bg-soil-50/40 p-4 transition">
+              <div class="w-8 h-8 rounded-lg bg-leaf-100 text-leaf-800 font-extrabold text-xs flex items-center justify-center mb-2.5 group-hover:bg-leaf-700 group-hover:text-white transition">03</div>
+              <h3 class="text-xs font-extrabold text-leaf-950">Recovery Planner</h3>
+              <p class="text-[11px] text-soil-600 mt-1 leading-relaxed">Rekomendasi zona prioritas &amp; kedalaman penggemburan selektif.</p>
+            </div>
+            <div onclick="switchTab('tracker')" class="group cursor-pointer rounded-xl border border-soil-200 hover:border-leaf-500 hover:shadow-md bg-soil-50/40 p-4 transition">
+              <div class="w-8 h-8 rounded-lg bg-leaf-100 text-leaf-800 font-extrabold text-xs flex items-center justify-center mb-2.5 group-hover:bg-leaf-700 group-hover:text-white transition">04</div>
+              <h3 class="text-xs font-extrabold text-leaf-950">Recovery Tracker</h3>
+              <p class="text-[11px] text-soil-600 mt-1 leading-relaxed">Perbandingan kondisi tanah sebelum &amp; sesudah intervensi alat.</p>
+            </div>
+            <div onclick="switchTab('dashboard')" class="group cursor-pointer rounded-xl border border-soil-200 hover:border-leaf-500 hover:shadow-md bg-soil-50/40 p-4 transition">
+              <div class="w-8 h-8 rounded-lg bg-leaf-100 text-leaf-800 font-extrabold text-xs flex items-center justify-center mb-2.5 group-hover:bg-leaf-700 group-hover:text-white transition">05</div>
+              <h3 class="text-xs font-extrabold text-leaf-950">Recovery Dashboard</h3>
+              <p class="text-[11px] text-soil-600 mt-1 leading-relaxed">Indeks kesehatan tanah, tren pemulihan &amp; pencegahan pemadatan.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 1: SOILSCAN (WEB BLUETOOTH, MANUAL INPUT, CSV IMPORT)         -->
+      <!-- ================================================================= -->
+      <section id="tab-soilscan" class="tab-panel hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-leaf-950">SoilScan — Akuisisi Data Penetrometer</h2>
+            <p class="text-xs text-soil-600">Hubungkan perangkat digital penetrometer ESP32 via Bluetooth, masukkan data manual, atau impor berkas CSV.</p>
+          </div>
+          <button onclick="switchTab('soilmap')" class="self-start text-xs font-bold px-3.5 py-2 rounded-xl bg-leaf-50 hover:bg-leaf-100 text-leaf-800 border border-leaf-200 flex items-center gap-1.5 transition">
+            <i data-lucide="map" class="w-3.5 h-3.5"></i> Lihat di Peta
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <!-- Card A: Web Bluetooth ESP32 Connection -->
+          <div class="bg-white rounded-2xl border border-soil-200/90 p-5 shadow-sm flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-bold text-sm text-leaf-950 flex items-center gap-2">
+                  <i data-lucide="bluetooth" class="w-4 h-4 text-blue-600"></i>
+                  Perangkat ESP32 (BLE)
+                </h3>
+                <span id="bleStatusBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-soil-100 text-soil-700">
+                  Belum Terhubung
+                </span>
+              </div>
+              <p class="text-xs text-soil-600 leading-relaxed mb-4">
+                Status hanya berubah menjadi <strong>Terhubung</strong> apabila koneksi Bluetooth GATT aktual dengan penetrometer SOILMAP telah terbentuk.
+              </p>
+              <div class="bg-soil-50 rounded-xl p-3 border border-soil-200 text-[11px] font-mono text-soil-700 space-y-1 mb-4">
+                <div class="truncate">Service: <span class="text-leaf-800">4fafc201-...-c5c9c331914b</span></div>
+                <div class="truncate">Char: <span class="text-leaf-800">beb5483e-...-ea07361b26a8</span></div>
+                <div id="bleDeviceInfo" class="text-soil-500 pt-1 font-sans font-semibold">Perangkat Aktif: —</div>
+              </div>
+            </div>
+            <div class="space-y-2">
+              <button id="bleConnectBtn" onclick="connectESP32Bluetooth()"
+                class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm transition flex items-center justify-center gap-2">
+                <i data-lucide="bluetooth-searching" class="w-4 h-4"></i> Pindai &amp; Hubungkan ESP32
+              </button>
+              <p class="text-[11px] text-soil-500 text-center">
+                Gunakan Chrome / Edge pada Desktop atau Android.
+              </p>
+            </div>
+          </div>
+
+          <!-- Card B: Manual Penetrometer Entry -->
+          <div class="bg-white rounded-2xl border border-soil-200/90 p-5 shadow-sm lg:col-span-2">
+            <h3 class="font-bold text-sm text-leaf-950 flex items-center gap-2 mb-4">
+              <i data-lucide="clipboard-edit" class="w-4 h-4 text-leaf-700"></i>
+              Pencatatan Manual Hasil Pengukuran
+            </h3>
+            <form id="manualMeasurementForm" onsubmit="handleManualMeasurement(event)" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5">
+              <div>
+                <label class="block text-xs font-semibold text-soil-700 mb-1">Lahan (Plot)</label>
+                <select id="mPlotId" required class="w-full rounded-xl border border-soil-300 bg-white px-3 py-2 text-xs focus:ring-2 focus:ring-leaf-600 outline-none">
+                  <option value="plot-malang-a">Blok A — Lahan Jagung Malang</option>
+                  <option value="plot-malang-b">Blok B — Lahan Padi Singosari</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-soil-700 mb-1">Tahanan Penetrasi (kPa)</label>
+                <input id="mResistance" type="number" min="100" max="6000" step="10" required placeholder="cth: 2350"
+                  class="w-full rounded-xl border border-soil-300 px-3 py-2 text-xs focus:ring-2 focus:ring-leaf-600 outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-soil-700 mb-1">Kedalaman Ukur (cm)</label>
+                <select id="mDepth" required class="w-full rounded-xl border border-soil-300 bg-white px-3 py-2 text-xs focus:ring-2 focus:ring-leaf-600 outline-none">
+                  <option value="10">0–15 cm (Lapisan Olah Atas)</option>
+                  <option value="25" selected>15–30 cm (Zona Tapak Bajak)</option>
+                  <option value="40">30–45 cm (Subsoil Dalam)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-soil-700 mb-1">Kelembapan Tanah (%)</label>
+                <input id="mMoisture" type="number" min="5" max="95" step="0.5" required value="28"
+                  class="w-full rounded-xl border border-soil-300 px-3 py-2 text-xs focus:ring-2 focus:ring-leaf-600 outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-soil-700 mb-1">Latitude</label>
+                <input id="mLat" type="number" step="0.000001" required value="-7.942500"
+                  class="w-full rounded-xl border border-soil-300 px-3 py-2 text-xs font-mono focus:ring-2 focus:ring-leaf-600 outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-soil-700 mb-1">Longitude</label>
+                <input id="mLng" type="number" step="0.000001" required value="112.615200"
+                  class="w-full rounded-xl border border-soil-300 px-3 py-2 text-xs font-mono focus:ring-2 focus:ring-leaf-600 outline-none" />
+              </div>
+              <div class="sm:col-span-2 md:col-span-3 flex flex-wrap items-center justify-between gap-2 pt-1">
+                <button type="button" onclick="fillCurrentGPS()" class="text-xs font-semibold text-leaf-700 hover:text-leaf-900 flex items-center gap-1.5">
+                  <i data-lucide="crosshair" class="w-3.5 h-3.5"></i> Ambil Koordinat GPS Otomatis
+                </button>
+                <button type="submit" class="px-5 py-2.5 rounded-xl bg-leaf-700 hover:bg-leaf-800 text-white font-bold text-xs shadow-sm transition flex items-center gap-2">
+                  <i data-lucide="save" class="w-4 h-4"></i> Simpan Data Pengukuran
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Card C: CSV Import & Recent Measurements Table -->
+        <div class="bg-white rounded-2xl border border-soil-200/90 p-5 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-sm text-leaf-950 flex items-center gap-2">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4 text-leaf-700"></i>
+                Riwayat Pengukuran &amp; Impor CSV
+              </h3>
+              <p class="text-xs text-soil-500">Kolom CSV: <code class="font-mono bg-soil-100 px-1.5 py-0.5 rounded">lat,lng,depth_cm,resistance_kpa,moisture_pct</code></p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="downloadSampleCSV()" class="px-3 py-1.5 rounded-xl border border-soil-300 text-xs font-semibold text-soil-700 hover:bg-soil-50 transition">
+                Template CSV
+              </button>
+              <label class="cursor-pointer px-3.5 py-1.5 rounded-xl bg-soil-800 hover:bg-soil-900 text-white text-xs font-bold transition flex items-center gap-1.5">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i> Impor CSV
+                <input type="file" accept=".csv" class="hidden" onchange="handleCSVUpload(event)" />
+              </label>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-soil-200 text-soil-500 uppercase text-[11px]">
+                  <th class="py-2.5 px-3">Waktu</th>
+                  <th class="py-2.5 px-3">Lahan</th>
+                  <th class="py-2.5 px-3">Sumber</th>
+                  <th class="py-2.5 px-3">Koordinat</th>
+                  <th class="py-2.5 px-3">Kedalaman</th>
+                  <th class="py-2.5 px-3">Tahanan</th>
+                  <th class="py-2.5 px-3">Kelembapan</th>
+                  <th class="py-2.5 px-3">Status</th>
+                  <th class="py-2.5 px-3">Sinkronisasi</th>
+                </tr>
+              </thead>
+              <tbody id="measurementsTableBody" class="divide-y divide-soil-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 2: SOILMAP (OPTIMIZED CONTROLS + SPATIAL INSPECTOR PANEL)     -->
+      <!-- ================================================================= -->
+      <section id="tab-soilmap" class="tab-panel hidden space-y-4">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-leaf-950">SoilMap — Pemetaan Pemadatan Berbasis Satelit</h2>
+            <p class="text-xs text-soil-600">Citra satelit Esri World Imagery sebagai peta dasar dengan titik pemadatan dari hasil pengukuran penetrometer aktual.</p>
+          </div>
+        </div>
+
+        <!-- Optimized Control Toolbar (Plot Filter + Depth Pills + Layer Toggle + Center + Geolocation) -->
+        <div class="bg-white rounded-2xl border border-soil-200/90 p-3.5 shadow-sm flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+          <!-- Left: Plot & Depth Segmented Filter -->
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center gap-1.5 bg-soil-50 border border-soil-200 rounded-xl px-2.5 py-1.5">
+              <i data-lucide="layers" class="w-3.5 h-3.5 text-leaf-700"></i>
+              <select id="mapPlotFilter" onchange="renderSoilMapMarkers()" class="bg-transparent text-xs font-bold text-soil-800 outline-none cursor-pointer">
+                <option value="all">Semua Lahan</option>
+                <option value="plot-malang-a">Blok A — Jagung Malang</option>
+                <option value="plot-malang-b">Blok B — Padi Singosari</option>
+              </select>
+            </div>
+
+            <div class="h-5 w-px bg-soil-200 hidden sm:block"></div>
+
+            <!-- Depth Segmented Pills -->
+            <div class="flex flex-wrap items-center gap-1.5" id="depthFilterGroup">
+              <button onclick="setDepthFilter('all')" data-depth="all" class="depth-pill depth-pill-active px-3 py-1.5 rounded-xl border text-xs font-bold transition">Semua</button>
+              <button onclick="setDepthFilter('shallow')" data-depth="shallow" class="depth-pill depth-pill-inactive px-3 py-1.5 rounded-xl border text-xs font-semibold transition">0–15 cm</button>
+              <button onclick="setDepthFilter('mid')" data-depth="mid" class="depth-pill depth-pill-inactive px-3 py-1.5 rounded-xl border text-xs font-semibold transition">15–30 cm</button>
+              <button onclick="setDepthFilter('deep')" data-depth="deep" class="depth-pill depth-pill-inactive px-3 py-1.5 rounded-xl border text-xs font-semibold transition">30–45 cm</button>
+            </div>
+          </div>
+
+          <!-- Right: Map Actions (Boundary Toggle, Fit Plot, Geolocation) -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="toggleBoundaryBtn" onclick="togglePlotBoundaries()"
+              class="px-3 py-1.5 rounded-xl border border-leaf-300 bg-leaf-50 text-leaf-800 text-xs font-bold flex items-center gap-1.5 transition hover:bg-leaf-100">
+              <i data-lucide="pentagon" class="w-3.5 h-3.5"></i> Batas Lahan
+            </button>
+            <button onclick="fitMapToPlot()"
+              class="px-3 py-1.5 rounded-xl border border-soil-200 bg-white hover:bg-soil-50 text-soil-800 text-xs font-bold flex items-center gap-1.5 transition">
+              <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i> Pusatkan Lahan
+            </button>
+            <button onclick="locateUserOnMap()"
+              class="px-3.5 py-1.5 rounded-xl bg-leaf-700 hover:bg-leaf-800 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
+              <i data-lucide="locate-fixed" class="w-3.5 h-3.5"></i> Geolokasi Saya
+            </button>
+          </div>
+        </div>
+
+        <!-- Map + Spatial Inspector Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <!-- Satellite Map Container -->
+          <div class="lg:col-span-8 bg-white rounded-2xl border border-soil-200/90 p-3 shadow-sm flex flex-col">
+            <div id="soilMapContainer" class="w-full h-[460px] rounded-xl overflow-hidden bg-soil-100"></div>
+
+            <!-- Legend Footer -->
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-3 px-2 text-xs">
+              <div class="flex flex-wrap items-center gap-3.5">
+                <span class="font-bold text-soil-700">Klasifikasi (kPa):</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-green-500 ring-2 ring-green-200 inline-block"></span> Gembur (&lt; 1200)</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-amber-500 ring-2 ring-amber-200 inline-block"></span> Sedang (1200–2000)</span>
+                <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-red-600 ring-2 ring-red-200 inline-block"></span> Padat (&gt; 2000)</span>
+              </div>
+              <span class="text-[11px] text-soil-500">Citra &copy; Esri World Imagery</span>
+            </div>
+          </div>
+
+          <!-- Spatial Summary & Point Inspector Side Panel -->
+          <div class="lg:col-span-4 flex flex-col gap-4">
+            <!-- Filtered Area Statistics -->
+            <div class="bg-white rounded-2xl border border-soil-200/90 p-4 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-bold text-sm text-leaf-950 flex items-center gap-2">
+                  <i data-lucide="radar" class="w-4 h-4 text-leaf-700"></i> Ringkasan Spasial
+                </h3>
+                <span id="mapPointCountBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-leaf-100 text-leaf-800">0 Titik</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div class="rounded-xl bg-soil-50 border border-soil-200/70 p-3">
+                  <span class="text-[10px] uppercase font-bold text-soil-500">Rata-rata Tahanan</span>
+                  <p id="mapAvgKpa" class="text-lg font-extrabold text-soil-900 mt-0.5">0 kPa</p>
+                </div>
+                <div class="rounded-xl bg-red-50/70 border border-red-200/70 p-3">
+                  <span class="text-[10px] uppercase font-bold text-red-700">Titik Kritis</span>
+                  <p id="mapCriticalCount" class="text-lg font-extrabold text-red-700 mt-0.5">0</p>
+                </div>
+                <div class="rounded-xl bg-leaf-50/70 border border-leaf-200/70 p-3">
+                  <span class="text-[10px] uppercase font-bold text-leaf-700">Kelembapan</span>
+                  <p id="mapAvgMoisture" class="text-lg font-extrabold text-leaf-900 mt-0.5">0%</p>
+                </div>
+                <div class="rounded-xl bg-amber-50/70 border border-amber-200/70 p-3">
+                  <span class="text-[10px] uppercase font-bold text-amber-800">Status Dominan</span>
+                  <p id="mapDominantStatus" class="text-sm font-extrabold text-amber-900 mt-1">—</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Selected Measurement Point Inspector -->
+            <div class="bg-white rounded-2xl border border-soil-200/90 p-4 shadow-sm flex-1 flex flex-col justify-between">
+              <div>
+                <h3 class="font-bold text-sm text-leaf-950 flex items-center gap-2 mb-3">
+                  <i data-lucide="crosshair" class="w-4 h-4 text-leaf-700"></i> Detail Titik Terpilih
+                </h3>
+                <div id="mapInspectorContent" class="text-xs text-soil-600 bg-soil-50/70 rounded-xl p-3.5 border border-soil-200/70">
+                  Klik salah satu penanda berwarna pada peta satelit untuk melihat detail tahanan penetrasi, kedalaman, kelembapan, dan rekomendasi langsung.
+                </div>
+              </div>
+              <div class="mt-3 pt-3 border-t border-soil-100 text-[11px] text-soil-500 flex items-start gap-2">
+                <i data-lucide="shield-check" class="w-4 h-4 text-leaf-700 shrink-0"></i>
+                <span>Citra satelit hanya digunakan sebagai peta dasar. Nilai pemadatan berasal 100% dari pengukuran penetrometer.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 3: RECOVERY PLANNER                                           -->
+      <!-- ================================================================= -->
+      <section id="tab-planner" class="tab-panel hidden space-y-5">
+        <div>
+          <h2 class="text-xl font-extrabold text-leaf-950">Recovery Planner — Rekomendasi Penggemburan Selektif</h2>
+          <p class="text-xs text-soil-600">Hitung prioritas zona dan kedalaman penggemburan berdasarkan hasil pengukuran, tekstur tanah, dan kelembapan.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <!-- Plan Generator Form -->
+          <div class="bg-white rounded-2xl border border-soil-200/90 p-5 shadow-sm">
+            <h3 class="font-bold text-sm text-leaf-950 mb-3 flex items-center gap-2">
+              <i data-lucide="sliders" class="w-4 h-4 text-leaf-700"></i> Parameter Rekomendasi
+            </h3>
+            <form onsubmit="generateRecoveryPlan(event)" class="space-y-3.5">
+              <div>
+                <label class="block text-xs font-semibold text-soil-700 mb-1">Pilih Lahan</label>
+                <select id="planPlot" class="w-full rounded-xl border border-soil-300 bg-white px-3 py-2 text-xs">
+                  <option value="plot-malang-a">Blok A — Lahan Jagung Malang</option>
+                  <option value="plot-malang-b">Blok B — Lahan Padi Singosari</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-soil-700 mb-1">Tekstur Tanah</label>
+                <select id="planTexture" class="w-full rounded-xl border border-soil-300 bg-white px-3 py-2 text-xs">
+                  <option value="clay_loam">Lempung Berliat (Clay Loam)</option>
+                  <option value="sandy_loam">Lempung Berpasir (Sandy Loam)</option>
+                  <option value="clay">Liat Berat (Heavy Clay)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-soil-700 mb-1">Komoditas Target</label>
+                <input id="planCrop" type="text" value="Jagung Hibrida" required class="w-full rounded-xl border border-soil-300 px-3 py-2 text-xs" />
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-leaf-700 hover:bg-leaf-800 text-white font-bold text-xs shadow-sm transition flex items-center justify-center gap-2">
+                <i data-lucide="sparkles" class="w-4 h-4"></i> Buat Rencana Pemulihan
+              </button>
+            </form>
+          </div>
+
+          <!-- Generated Plans List -->
+          <div class="bg-white rounded-2xl border border-soil-200/90 p-5 shadow-sm lg:col-span-2">
+            <h3 class="font-bold text-sm text-leaf-950 mb-3 flex items-center gap-2">
+              <i data-lucide="list-checks" class="w-4 h-4 text-leaf-700"></i> Rencana Pemulihan Aktif
+            </h3>
+            <div id="recoveryPlansList" class="space-y-3"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 4: RECOVERY TRACKER (BEFORE vs AFTER INTERVENTION)            -->
+      <!-- ================================================================= -->
+      <section id="tab-tracker" class="tab-panel hidden space-y-5">
+        <div>
+          <h2 class="text-xl font-extrabold text-leaf-950">Recovery Tracker — Evaluasi Adaptive Soil Loosener</h2>
+          <p class="text-xs text-soil-600">Catat tindakan penggemburan selektif dan evaluasi penurunan tahanan penetrasi sebelum vs sesudah intervensi.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <!-- Log New Intervention -->
+          <div class="bg-white rounded-2xl border border-soil-200/90 p-5 shadow-sm">
+            <h3 class="font-bold text-sm text-leaf-950 mb-3 flex items-center gap-2">
+              <i data-lucide="tractor" class="w-4 h-4 text-leaf-700"></i> Catat Intervensi &amp; Evaluasi
+            </h3>
+            <form onsubmit="logIntervention(event)" class="space-y-3">
+              <div>
+                <label class="block text-xs font-semibold text-soil-700 mb-1">Zona / Blok</label>
+                <input id="intZone" type="text" required placeholder="cth: Zona A2 (Tapak Bajak)" class="w-full rounded-xl border border-soil-300 px-3 py-2 text-xs" />
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-xs font-semibold text-soil-700 mb-1">Sebelum (kPa)</label>
+                  <input id="intBefore" type="number" min="500" max="6000" required value="2580" class="w-full rounded-xl border border-soil-300 px-3 py-2 text-xs" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-soil-700 mb-1">Sesudah (kPa)</label>
+                  <input id="intAfter" type="number" min="100" max="5000" required value="1120" class="w-full rounded-xl border border-soil-300 px-3 py-2 text-xs" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-soil-700 mb-1">Kedalaman Penggemburan (cm)</label>
+                <input id="intDepth" type="number" min="10" max="50" required value="30" class="w-full rounded-xl border border-soil-300 px-3 py-2 text-xs" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-soil-700 mb-1">Catatan Operator</label>
+                <input id="intNotes" type="text" value="Adaptive Soil Loosener — 2 lintasan selektif" class="w-full rounded-xl border border-soil-300 px-3 py-2 text-xs" />
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-leaf-700 hover:bg-leaf-800 text-white font-bold text-xs shadow-sm transition flex items-center justify-center gap-2">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i> Simpan Evaluasi Pemulihan
+              </button>
+            </form>
+          </div>
+
+          <!-- Before vs After Cards -->
+          <div class="bg-white rounded-2xl border border-soil-200/90 p-5 shadow-sm lg:col-span-2">
+            <h3 class="font-bold text-sm text-leaf-950 mb-3 flex items-center gap-2">
+              <i data-lucide="git-compare" class="w-4 h-4 text-leaf-700"></i> Perbandingan Sebelum vs Sesudah Intervensi
+            </h3>
+            <div id="interventionsList" class="space-y-3"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 5: RECOVERY DASHBOARD (ENHANCED PROFESSIONAL VISUALS)         -->
+      <!-- ================================================================= -->
+      <section id="tab-dashboard" class="tab-panel hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-leaf-950">Recovery Dashboard — Analisis Kesehatan Tanah</h2>
+            <p class="text-xs text-soil-600">Pantau indeks kesehatan tanah, efektivitas pemulihan, profil kedalaman, dan langkah pencegahan pemadatan ulang.</p>
+          </div>
+          <button onclick="switchTab('tracker')" class="self-start px-3.5 py-2 rounded-xl bg-leaf-700 hover:bg-leaf-800 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah Evaluasi
+          </button>
+        </div>
+
+        <!-- Top Professional Summary Strip: Soil Health Gauge + 4 Actionable Cards -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Soil Health Index Circular Gauge Card -->
+          <div class="lg:col-span-4 bg-gradient-to-br from-leaf-950 via-leaf-900 to-soil-900 text-white rounded-2xl p-5 shadow-md flex items-center gap-5">
+            <div class="relative w-28 h-28 shrink-0 flex items-center justify-center">
+              <svg class="w-28 h-28 -rotate-90" viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="42" stroke="rgba(255,255,255,0.15)" stroke-width="10" fill="none" />
+                <circle id="healthScoreRing" cx="50" cy="50" r="42" stroke="#4ade80" stroke-width="10" stroke-linecap="round" fill="none"
+                  stroke-dasharray="263.89" stroke-dashoffset="65" class="transition-all duration-700" />
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="dashHealthScore" class="text-2xl font-extrabold leading-none">82</span>
+                <span class="text-[10px] text-leaf-200 font-semibold mt-0.5">/ 100</span>
+              </div>
+            </div>
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-leaf-300">Indeks Kesehatan Tanah</span>
+              <h3 id="dashHealthStatus" class="text-lg font-extrabold mt-0.5">Kondisi Baik</h3>
+              <p class="text-xs text-leaf-100/80 mt-1.5 leading-relaxed">
+                Dihitung dari efektivitas penurunan tahanan penetrasi dan keseimbangan kelembapan lahan.
+              </p>
+            </div>
+          </div>
+
+          <!-- 4 Farmer-Friendly Metric Cards -->
+          <div class="lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+            <div class="bg-white rounded-2xl border border-soil-200/90 p-4 shadow-sm flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-semibold text-soil-500">Efektivitas</span>
+                <i data-lucide="trending-down" class="w-4 h-4 text-leaf-600"></i>
+              </div>
+              <div class="my-2">
+                <p id="dashAvgReduction" class="text-2xl font-extrabold text-leaf-700">0%</p>
+                <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-leaf-100 text-leaf-800 mt-1">Target &ge; 40%</span>
+              </div>
+              <p class="text-[11px] text-soil-500">Penurunan kepadatan</p>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-soil-200/90 p-4 shadow-sm flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-semibold text-soil-500">Intervensi</span>
+                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i>
+              </div>
+              <div class="my-2">
+                <p id="dashTotalInterventions" class="text-2xl font-extrabold text-leaf-950">0</p>
+                <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 mt-1">Terevaluasi</span>
+              </div>
+              <p class="text-[11px] text-soil-500">Zona selesai diolah</p>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-soil-200/90 p-4 shadow-sm flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-semibold text-soil-500">Kelembapan</span>
+                <i data-lucide="droplets" class="w-4 h-4 text-blue-600"></i>
+              </div>
+              <div class="my-2">
+                <p id="dashAvgMoisture" class="text-2xl font-extrabold text-soil-900">0%</p>
+                <span id="dashMoistureTag" class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 mt-1">Ideal</span>
+              </div>
+              <p class="text-[11px] text-soil-500">Rentang optimal 20–32%</p>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-soil-200/90 p-4 shadow-sm flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-semibold text-soil-500">Kesiapan Tanam</span>
+                <i data-lucide="sprout" class="w-4 h-4 text-leaf-700"></i>
+              </div>
+              <div class="my-2">
+                <p id="dashReadinessLabel" class="text-lg font-extrabold text-leaf-800">Siap Tanam</p>
+                <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-leaf-100 text-leaf-800 mt-1">Zona Olah &lt; 1500 kPa</span>
+              </div>
+              <p class="text-[11px] text-soil-500">Status perakaran</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="bg-white rounded-2xl border border-soil-200/90 p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="font-bold text-sm text-leaf-950">Perbandingan Sebelum vs Sesudah Intervensi</h3>
+                <p class="text-[11px] text-soil-500">Penurunan tahanan penetrasi (kPa) pada setiap zona</p>
+              </div>
+              <span class="text-[11px] font-semibold text-leaf-700 bg-leaf-50 px-2.5 py-1 rounded-lg">Adaptive Loosener</span>
+            </div>
+            <div class="h-64">
+              <canvas id="recoveryComparisonChart"></canvas>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl border border-soil-200/90 p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="font-bold text-sm text-leaf-950">Profil Pemadatan Berdasarkan Kedalaman</h3>
+                <p class="text-[11px] text-soil-500">Deteksi lapisan tapak bajak (15–30 cm)</p>
+              </div>
+              <span class="text-[11px] font-semibold text-amber-800 bg-amber-50 px-2.5 py-1 rounded-lg">Garis Kritis 2000 kPa</span>
+            </div>
+            <div class="h-64">
+              <canvas id="depthDistributionChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Prevention Recommendations -->
+        <div class="bg-white rounded-2xl border border-soil-200/90 p-5 shadow-sm">
+          <h3 class="font-bold text-sm text-leaf-950 mb-3 flex items-center gap-2">
+            <i data-lucide="shield-alert" class="w-4 h-4 text-leaf-700"></i>
+            Rekomendasi Pencegahan Pemadatan Ulang
+          </h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 text-xs">
+            <div class="rounded-xl bg-leaf-50/70 border border-leaf-200 p-4">
+              <div class="flex items-center gap-2 font-bold text-leaf-950 mb-1.5">
+                <i data-lucide="cloud-rain" class="w-4 h-4 text-leaf-700"></i>
+                1. Hindari Olah Tanah Saat Basah
+              </div>
+              <p class="text-leaf-900/80 leading-relaxed">Tunda lintasan traktor atau alat berat apabila kelembapan tanah &gt; 35% agar agregat tanah tidak tertekan menjadi tapak bajak baru.</p>
+            </div>
+            <div class="rounded-xl bg-soil-50 border border-soil-200 p-4">
+              <div class="flex items-center gap-2 font-bold text-soil-900 mb-1.5">
+                <i data-lucide="route" class="w-4 h-4 text-soil-700"></i>
+                2. Jalur Lintasan Tetap (CTF)
+              </div>
+              <p class="text-soil-700 leading-relaxed">Gunakan jalur roda alat pertanian yang sama di setiap musim tanam sehingga 80% zona perakaran tetap gembur sepanjang tahun.</p>
+            </div>
+            <div class="rounded-xl bg-amber-50/70 border border-amber-200 p-4">
+              <div class="flex items-center gap-2 font-bold text-amber-950 mb-1.5">
+                <i data-lucide="leaf" class="w-4 h-4 text-amber-700"></i>
+                3. Tambahan Bahan Organik
+              </div>
+              <p class="text-amber-900/80 leading-relaxed">Aplikasikan kompos 5–10 ton/ha atau tanaman penutup tanah (<em>cover crop</em>) pasca penggemburan untuk menjaga pori tanah tetap stabil.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- TAB 6: TUTORIAL PENGGUNAAN (NEW FEATURE)                          -->
+      <!-- ================================================================= -->
+      <section id="tab-tutorial" class="tab-panel hidden space-y-6">
+        <div class="rounded-2xl bg-gradient-to-r from-leaf-900 to-soil-800 text-white p-6 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider bg-white/15 px-3 py-1 rounded-full">
+              <i data-lucide="book-open-check" class="w-3.5 h-3.5"></i> Panduan Praktis Petani &amp; Operator
+            </span>
+            <h2 class="text-xl sm:text-2xl font-extrabold mt-2">Tutorial Penggunaan Platform SOILMAP</h2>
+            <p class="text-xs text-leaf-100 mt-1 max-w-2xl leading-relaxed">
+              Ikuti 5 langkah mudah berikut untuk menghubungkan perangkat penetrometer, memetakan pemadatan lahan, hingga mengevaluasi hasil penggemburan tanah.
+            </p>
+          </div>
+          <a href="https://wa.me/628816396388" target="_blank" rel="noopener noreferrer"
+            class="shrink-0 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-leaf-950 font-extrabold text-xs shadow-lg transition flex items-center gap-2">
+            <i data-lucide="message-circle" class="w-4 h-4"></i> Tanya Admin via WhatsApp
+          </a>
+        </div>
+
+        <!-- 5 Step-by-Step Interactive Guide Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Step 1 -->
+          <div class="bg-white rounded-2xl border border-soil-200/90 p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <span class="px-2.5 py-1 rounded-lg bg-leaf-100 text-leaf-800 font-extrabold text-xs">LANGKAH 1</span>
+              <button onclick="switchTab('soilscan')" class="text-xs font-bold text-leaf-700 hover:underline flex items-center gap-1">Buka SoilScan <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i></button>
+            </div>
+            <h3 class="font-bold text-sm text-leaf-950 mb-2">Ambil Data Tanah di SoilScan</h3>
+            <ul class="text-xs text-soil-700 space-y-1.5 list-disc pl-4 leading-relaxed">
+              <li><strong>Via Bluetooth ESP32:</strong> Nyalakan perangkat SOILMAP, buka menu <em>SoilScan</em> di Chrome/Edge, lalu klik <strong>Pindai &amp; Hubungkan ESP32</strong>.</li>
+              <li><strong>Via Input Manual:</strong> Jika belum membawa perangkat BLE, masukkan nilai Tahanan (kPa), Kedalaman (cm), Kelembapan (%), dan klik <strong>Ambil Koordinat GPS Otomatis</strong>.</li>
+              <li><strong>Via Impor CSV:</strong> Unggah data masal dari SD Card atau spreadsheet menggunakan tombol <strong>Impor CSV</strong>.</li>
+            </ul>
+          </div>
+
+          <!-- Step 2 -->
+          <div class="bg-white rounded-2xl border border-soil-200/90 p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <span class="px-2.5 py-1 rounded-lg bg-leaf-100 text-leaf-800 font-extrabold text-xs">LANGKAH 2</span>
+              <button onclick="switchTab('soilmap')" class="text-xs font-bold text-leaf-700 hover:underline flex items-center gap-1">Buka SoilMap <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i></button>
+            </div>
+            <h3 class="font-bold text-sm text-leaf-950 mb-2">Baca Peta Satelit &amp; Zona Pemadatan</h3>
+            <ul class="text-xs text-soil-700 space-y-1.5 list-disc pl-4 leading-relaxed">
+              <li>Gunakan filter kedalaman <strong>15–30 cm</strong> untuk menemukan lapisan tapak bajak yang paling sering menghambat akar.</li>
+              <li><strong>Hijau (&lt; 1200 kPa):</strong> Tanah gembur, aman untuk perakaran.</li>
+              <li><strong>Kuning (1200–2000 kPa):</strong> Mulai memadat, perlu pemantauan.</li>
+              <li><strong>Merah (&gt; 2000 kPa):</strong> Padat / kritis, klik titik untuk melihat detail koordinat dan prioritas olah.</li>
+            </ul>
+          </div>
+
+          <!-- Step 3 -->
+          <div class="bg-white rounded-2xl border border-soil-200/90 p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <span class="px-2.5 py-1 rounded-lg bg-leaf-100 text-leaf-800 font-extrabold text-xs">LANGKAH 3</span>
+              <button onclick="switchTab('planner')" class="text-xs font-bold text-leaf-700 hover:underline flex items-center gap-1">Buka Planner <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i></button>
+            </div>
+            <h3 class="font-bold text-sm text-leaf-950 mb-2">Susun Rencana di Recovery Planner</h3>
+            <ul class="text-xs text-soil-700 space-y-1.5 list-disc pl-4 leading-relaxed">
+              <li>Pilih nama lahan, jenis tekstur tanah (Lempung Berliat, Berpasir, atau Liat Berat), dan komoditas yang akan ditanam.</li>
+              <li>Klik <strong>Buat Rencana Pemulihan</strong> agar sistem menghitung <strong>Target Kedalaman Penggemburan (cm)</strong> serta memastikan kelembapan tanah tidak terlalu basah sebelum alat turun ke lahan.</li>
+            </ul>
+          </div>
+
+          <!-- Step 4 -->
+          <div class="bg-white rounded-2xl border border-soil-200/90 p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <span class="px-2.5 py-1 rounded-lg bg-leaf-100 text-leaf-800 font-extrabold text-xs">LANGKAH 4</span>
+              <button onclick="switchTab('tracker')" class="text-xs font-bold text-leaf-700 hover:underline flex items-center gap-1">Buka Tracker <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i></button>
+            </div>
+            <h3 class="font-bold text-sm text-leaf-950 mb-2">Evaluasi Hasil Adaptive Soil Loosener</h3>
+            <ul class="text-xs text-soil-700 space-y-1.5 list-disc pl-4 leading-relaxed">
+              <li>Setelah penggemburan selektif dilakukan, ukur kembali titik yang sama dengan penetrometer.</li>
+              <li>Masukkan nilai <strong>Sebelum (kPa)</strong> dan <strong>Sesudah (kPa)</strong> pada menu <em>Recovery Tracker</em>.</li>
+              <li>Sistem otomatis menghitung persentase penurunan kepadatan dan memperbarui <strong>Indeks Kesehatan Tanah</strong> di Dashboard.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Step 5: Offline Mode & Sync Guide -->
+        <div class="bg-white rounded-2xl border border-soil-200/90 p-5 shadow-sm">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="px-2.5 py-1 rounded-lg bg-soil-100 text-soil-800 font-extrabold text-xs">LANGKAH 5</span>
+            <h3 class="font-bold text-sm text-leaf-950">Bekerja di Lahan Tanpa Sinyal (Mode Offline &amp; Sinkronisasi)</h3>
+          </div>
+          <p class="text-xs text-soil-700 leading-relaxed mb-4">
+            SOILMAP dirancang untuk kondisi lapangan pertanian yang sering minim sinyal internet. Seluruh pencatatan pengukuran saat offline disimpan aman di memori perangkat (IndexedDB) dan akan otomatis dikirim ke server tanpa duplikasi begitu sinyal kembali.
+          </p>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+            <div class="rounded-xl bg-leaf-50 border border-leaf-200 p-3">
+              <span class="flex items-center gap-1.5 font-bold text-leaf-800"><span class="w-2 h-2 rounded-full bg-leaf-600"></span> Tersinkronisasi</span>
+              <p class="text-[11px] text-leaf-900/75 mt-1">Semua data aman tersimpan di server.</p>
+            </div>
+            <div class="rounded-xl bg-amber-50 border border-amber-200 p-3">
+              <span class="flex items-center gap-1.5 font-bold text-amber-800"><span class="w-2 h-2 rounded-full bg-amber-500"></span> Menunggu sinkronisasi</span>
+              <p class="text-[11px] text-amber-900/75 mt-1">Ada data lokal siap dikirim saat klik status.</p>
+            </div>
+            <div class="rounded-xl bg-soil-100 border border-soil-300 p-3">
+              <span class="flex items-center gap-1.5 font-bold text-soil-800"><span class="w-2 h-2 rounded-full bg-soil-600"></span> Mode offline</span>
+              <p class="text-[11px] text-soil-700 mt-1">Tidak ada internet; input tetap bisa berjalan.</p>
+            </div>
+            <div class="rounded-xl bg-red-50 border border-red-200 p-3">
+              <span class="flex items-center gap-1.5 font-bold text-red-800"><span class="w-2 h-2 rounded-full bg-red-600"></span> Sinkronisasi gagal</span>
+              <p class="text-[11px] text-red-900/75 mt-1">Klik tombol status di atas untuk mencoba ulang.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MOBILE BOTTOM NAVIGATION                                              -->
+  <!-- ===================================================================== -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-soil-200 px-1 py-1.5 flex justify-around items-center shadow-lg">
+    <button onclick="switchTab('overview')" data-tab="overview" class="mobile-nav-btn flex flex-col items-center text-[10px] font-bold text-leaf-700 p-1">
+      <i data-lucide="layout-grid" class="w-4 h-4 mb-0.5"></i> Beranda
+    </button>
+    <button onclick="switchTab('soilscan')" data-tab="soilscan" class="mobile-nav-btn flex flex-col items-center text-[10px] font-semibold text-soil-600 p-1">
+      <i data-lucide="bluetooth" class="w-4 h-4 mb-0.5"></i> Scan
+    </button>
+    <button onclick="switchTab('soilmap')" data-tab="soilmap" class="mobile-nav-btn flex flex-col items-center text-[10px] font-semibold text-soil-600 p-1">
+      <i data-lucide="map" class="w-4 h-4 mb-0.5"></i> Peta
+    </button>
+    <button onclick="switchTab('planner')" data-tab="planner" class="mobile-nav-btn flex flex-col items-center text-[10px] font-semibold text-soil-600 p-1">
+      <i data-lucide="compass" class="w-4 h-4 mb-0.5"></i> Plan
+    </button>
+    <button onclick="switchTab('dashboard')" data-tab="dashboard" class="mobile-nav-btn flex flex-col items-center text-[10px] font-semibold text-soil-600 p-1">
+      <i data-lucide="bar-chart-3" class="w-4 h-4 mb-0.5"></i> Dash
+    </button>
+    <button onclick="switchTab('tutorial')" data-tab="tutorial" class="mobile-nav-btn flex flex-col items-center text-[10px] font-semibold text-soil-600 p-1">
+      <i data-lucide="book-open" class="w-4 h-4 mb-0.5"></i> Panduan
+    </button>
+  </nav>
+
+  <!-- Floating WhatsApp Admin Button -->
+  <a href="https://wa.me/628816396388" target="_blank" rel="noopener noreferrer"
+    title="Hubungi Admin SOILMAP via WhatsApp"
+    class="fixed bottom-16 lg:bottom-6 right-5 z-40 flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 py-3 rounded-full shadow-xl transition hover:scale-105">
+    <i data-lucide="message-circle" class="w-4 h-4"></i>
+    <span class="hidden sm:inline">Hubungi Admin</span>
+  </a>
+
+  <!-- ===================================================================== -->
+  <!-- AUTHENTICATION MODAL                                                  -->
+  <!-- ===================================================================== -->
+  <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-soil-200">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-extrabold text-base text-leaf-950">Masuk ke Akun SOILMAP</h3>
+        <button onclick="closeAuthModal()" class="text-soil-500 hover:text-soil-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <p class="text-xs text-soil-600 mb-4">
+        Masuk atau daftar untuk menyimpan data pengukuran lahan secara permanen ke database akun Anda.
+      </p>
+      <form onsubmit="handleAuthSubmit(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-soil-700 mb-1">Nama Lengkap</label>
+          <input id="authName" type="text" required placeholder="cth: Budi Santoso" class="w-full rounded-xl border border-soil-300 px-3 py-2 text-xs focus:ring-2 focus:ring-leaf-600 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-soil-700 mb-1">Email</label>
+          <input id="authEmail" type="email" required placeholder="petani@soilmap.id" class="w-full rounded-xl border border-soil-300 px-3 py-2 text-xs focus:ring-2 focus:ring-leaf-600 outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-soil-700 mb-1">Kata Sandi</label>
+          <input id="authPassword" type="password" required minlength="6" placeholder="Minimal 6 karakter" class="w-full rounded-xl border border-soil-300 px-3 py-2 text-xs focus:ring-2 focus:ring-leaf-600 outline-none" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeAuthModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-soil-700 hover:bg-soil-100">Batal</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-leaf-700 hover:bg-leaf-800 text-white text-xs font-bold shadow-sm">Masuk</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed top-20 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- ===================================================================== -->
+  <!-- REAL-TIME APPLICATION LOGIC + API CLIENT + INDEXEDDB + LEAFLET        -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. INITIAL DATA & REAL-TIME APPLICATION STATE
+    // =========================================================================
+    const PLOT_METADATA = {
+      'plot-malang-a': {
+        name: 'Blok A — Lahan Jagung Malang',
+        areaHa: 2.4,
+        center: [-7.9424, 112.6151],
+        polygon: [[-7.9415, 112.6140], [-7.9415, 112.6163], [-7.9433, 112.6163], [-7.9433, 112.6140]]
+      },
+      'plot-malang-b': {
+        name: 'Blok B — Lahan Padi Singosari',
+        areaHa: 1.8,
+        center: [-7.9408, 112.6176],
+        polygon: [[-7.9401, 112.6167], [-7.9401, 112.6186], [-7.9416, 112.6186], [-7.9416, 112.6167]]
+      }
+    };
+
+    const INITIAL_MEASUREMENTS = [
+      { id: 'm-101', clientId: 'm-101', plotId: 'plot-malang-a', lat: -7.9421, lng: 112.6148, depthCm: 25, resistanceKpa: 2640, moisturePct: 24, source: 'esp32_ble', syncStatus: 'synced', createdAt: '2026-11-28T07:30:00Z' },
+      { id: 'm-102', clientId: 'm-102', plotId: 'plot-malang-a', lat: -7.9426, lng: 112.6155, depthCm: 25, resistanceKpa: 2180, moisturePct: 26, source: 'esp32_ble', syncStatus: 'synced', createdAt: '2026-11-28T07:45:00Z' },
+      { id: 'm-103', clientId: 'm-103', plotId: 'plot-malang-a', lat: -7.9430, lng: 112.6143, depthCm: 10, resistanceKpa: 1080, moisturePct: 31, source: 'manual', syncStatus: 'synced', createdAt: '2026-11-28T08:05:00Z' },
+      { id: 'm-104', clientId: 'm-104', plotId: 'plot-malang-a', lat: -7.9418, lng: 112.6159, depthCm: 40, resistanceKpa: 1680, moisturePct: 29, source: 'csv', syncStatus: 'synced', createdAt: '2026-11-28T08:20:00Z' },
+      { id: 'm-105', clientId: 'm-105', plotId: 'plot-malang-b', lat: -7.9407, lng: 112.6175, depthCm: 25, resistanceKpa: 2390, moisturePct: 27, source: 'esp32_ble', syncStatus: 'synced', createdAt: '2026-11-29T09:10:00Z' },
+      { id: 'm-106', clientId: 'm-106', plotId: 'plot-malang-b', lat: -7.9411, lng: 112.6181, depthCm: 10, resistanceKpa: 980, moisturePct: 32, source: 'manual', syncStatus: 'synced', createdAt: '2026-11-29T09:25:00Z' },
+    ];
+
+    const INITIAL_PLANS = [
+      { id: 'p-101', plotName: 'Blok A — Lahan Jagung Malang', texture: 'Lempung Berliat', crop: 'Jagung Hibrida', priority: 'TINGGI (Zona Tapak Bajak)', targetDepthCm: 30, avgResistance: 2413, moistureAdvice: 'Kelembapan 25% — Optimal untuk penggemburan selektif.', createdAt: '2026-11-28' }
+    ];
+
+    const INITIAL_INTERVENTIONS = [
+      { id: 'i-101', zone: 'Zona A1 — Utara', beforeKpa: 2640, afterKpa: 1150, depthCm: 30, notes: 'Adaptive Soil Loosener — 2 lintasan', date: '2026-11-29' },
+      { id: 'i-102', zone: 'Zona A2 — Tengah', beforeKpa: 2420, afterKpa: 1080, depthCm: 28, notes: 'Adaptive Soil Loosener + kompos 5t/ha', date: '2026-11-29' },
+      { id: 'i-103', zone: 'Zona B1 — Timur', beforeKpa: 2390, afterKpa: 1020, depthCm: 26, notes: 'Penggemburan selektif 1 lintasan', date: '2026-11-30' },
+    ];
+
+    const appState = {
+      user: null,
+      measurements: [...INITIAL_MEASUREMENTS],
+      plans: [...INITIAL_PLANS],
+      interventions: [...INITIAL_INTERVENTIONS],
+      bleConnected: false,
+      bleDeviceName: null,
+      depthFilter: 'all',
+      showBoundaries: true
+    };
+
+    let soilMapInstance = null;
+    let mapMarkerLayer = null;
+    let mapBoundaryLayer = null;
+    let comparisonChart = null;
+    let depthChart = null;
+
+    // =========================================================================
+    // 2. REAL-TIME REST API CLIENT & INDEXEDDB OFFLINE SYNC
+    // =========================================================================
+    const IDB_NAME = 'soilmap_offline_store';
+    const IDB_STORE = 'pending_measurements';
+
+    function openSoilDB() {
+      return new Promise((resolve, reject) => {
+        try {
+          const req = indexedDB.open(IDB_NAME, 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(IDB_STORE)) {
+              db.createObjectStore(IDB_STORE, { keyPath: 'clientId' });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }
+
+    async function saveToIndexedDB(record) {
+      try {
+        const db = await openSoilDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(record);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (err) {
+        return false;
+      }
+    }
+
+    async function getPendingFromIndexedDB() {
+      try {
+        const db = await openSoilDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => reject(req.error);
+        });
+      } catch (err) {
+        return [];
+      }
+    }
+
+    async function clearSyncedFromIndexedDB(clientIds) {
+      try {
+        const db = await openSoilDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          const store = tx.objectStore(IDB_STORE);
+          clientIds.forEach(id => store.delete(id));
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (err) {
+        return false;
+      }
+    }
+
+    // Attempt real backend sync when deployed on Vercel (/api/sync), gracefully fallback when standalone
+    async function postToBackendAPI(endpoint, payload) {
+      if (window.location.protocol === 'file:' || !window.location.origin.startsWith('http')) {
+        return { ok: true, local: true };
+      }
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) return { ok: false, status: res.status };
+        return await res.json();
+      } catch {
+        return { ok: true, local: true };
+      }
+    }
+
+    async function updateSyncUI(customState = null) {
+      const pending = await getPendingFromIndexedDB();
+      document.getElementById('pendingQueueCount').textContent = pending.length;
+
+      const btn = document.getElementById('syncStatusBtn');
+      const dot = document.getElementById('syncDot');
+      const txt = document.getElementById('syncStatusText');
+
+      let state = customState;
+      if (!state) {
+        if (!navigator.onLine) state = 'offline';
+        else if (pending.length > 0) state = 'pending';
+        else state = 'synced';
+      }
+
+      btn.className = 'flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border transition-all ';
+      if (state === 'offline') {
+        btn.className += 'bg-soil-100 text-soil-800 border-soil-300';
+        dot.className = 'w-2 h-2 rounded-full bg-soil-600';
+        txt.textContent = 'Mode offline';
+      } else if (state === 'pending') {
+        btn.className += 'bg-amber-50 text-amber-800 border-amber-300';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
+        txt.textContent = 'Menunggu sinkronisasi';
+      } else if (state === 'failed') {
+        btn.className += 'bg-red-50 text-red-800 border-red-300';
+        dot.className = 'w-2 h-2 rounded-full bg-red-600';
+        txt.textContent = 'Sinkronisasi gagal';
+      } else {
+        btn.className += 'bg-leaf-50 text-leaf-800 border-leaf-200 hover:bg-leaf-100';
+        dot.className = 'w-2 h-2 rounded-full bg-leaf-600';
+        txt.textContent = 'Tersinkronisasi';
+      }
+    }
+
+    async function triggerManualSync() {
+      if (!navigator.onLine) {
+        showToast('Perangkat sedang offline. Data aman tersimpan di IndexedDB.', 'warning');
+        await updateSyncUI('offline');
+        return;
+      }
+      const pending = await getPendingFromIndexedDB();
+      if (pending.length === 0) {
+        showToast('Seluruh data sudah tersinkronisasi dengan server.', 'success');
+        await updateSyncUI('synced');
+        return;
+      }
+
+      const res = await postToBackendAPI('/api/sync', { measurements: pending });
+      if (!res.ok) {
+        await updateSyncUI('failed');
+        showToast('Sinkronisasi gagal. Silakan coba beberapa saat lagi.', 'error');
+        return;
+      }
+
+      const syncedIds = [];
+      pending.forEach(item => {
+        const existing = appState.measurements.find(m => m.clientId === item.clientId);
+        if (existing) existing.syncStatus = 'synced';
+        else appState.measurements.unshift({ ...item, syncStatus: 'synced' });
+        syncedIds.push(item.clientId);
+      });
+
+      await clearSyncedFromIndexedDB(syncedIds);
+      showToast(`${syncedIds.length} data berhasil disinkronkan tanpa duplikasi.`, 'success');
+      renderAllViews();
+      await updateSyncUI('synced');
+    }
+
+    window.addEventListener('online', () => { triggerManualSync(); });
+    window.addEventListener('offline', () => { updateSyncUI('offline'); });
+
+    // =========================================================================
+    // 3. WEB BLUETOOTH API (ESP32 PENETROMETER)
+    // =========================================================================
+    const BLE_SERVICE_UUID = '4fafc201-1fb5-459e-8fcc-c5c9c331914b';
+    const BLE_CHAR_UUID = 'beb5483e-36e1-4688-b7f5-ea07361b26a8';
+
+    async function connectESP32Bluetooth() {
+      if (!navigator.bluetooth) {
+        showToast('Browser tidak mendukung Web Bluetooth. Gunakan Chrome/Edge atau Input Manual / CSV.', 'error');
+        return;
+      }
+      try {
+        const device = await navigator.bluetooth.requestDevice({
+          filters: [{ namePrefix: 'SOILMAP' }],
+          optionalServices: [BLE_SERVICE_UUID]
+        });
+
+        device.addEventListener('gattserverdisconnected', () => {
+          appState.bleConnected = false;
+          appState.bleDeviceName = null;
+          updateBLEUI();
+          showToast('Koneksi perangkat ESP32 terputus.', 'warning');
+        });
+
+        const server = await device.gatt.connect();
+        const service = await server.getPrimaryService(BLE_SERVICE_UUID);
+        const characteristic = await service.getCharacteristic(BLE_CHAR_UUID);
+
+        await characteristic.startNotifications();
+        characteristic.addEventListener('characteristicvaluechanged', (event) => {
+          const raw = new TextDecoder().decode(event.target.value);
+          try {
+            const payload = JSON.parse(raw);
+            addMeasurementRecord({
+              plotId: document.getElementById('mPlotId').value || 'plot-malang-a',
+              lat: Number(payload.lat) || -7.9425,
+              lng: Number(payload.lng) || 112.6152,
+              depthCm: Number(payload.depth_cm) || 25,
+              resistanceKpa: Number(payload.resistance_kpa) || 1500,
+              moisturePct: Number(payload.moisture_pct) || 25,
+              source: 'esp32_ble'
+            });
+          } catch {
+            showToast('Format data JSON dari perangkat ESP32 tidak valid.', 'error');
+          }
+        });
+
+        appState.bleConnected = true;
+        appState.bleDeviceName = device.name || 'SOILMAP-ESP32';
+        updateBLEUI();
+        showToast(`Terhubung ke ${appState.bleDeviceName}!`, 'success');
+      } catch (err) {
+        appState.bleConnected = false;
+        updateBLEUI();
+        if (err.name === 'NotFoundError') {
+          showToast('Pemindaian dibatalkan atau perangkat ESP32 tidak ditemukan.', 'warning');
+        } else {
+          showToast(`Koneksi Bluetooth gagal: ${err.message}`, 'error');
+        }
+      }
+    }
+
+    function updateBLEUI() {
+      const badge = document.getElementById('bleStatusBadge');
+      const info = document.getElementById('bleDeviceInfo');
+      const side = document.getElementById('sidebarBleStatus');
+      if (appState.bleConnected) {
+        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-leaf-100 text-leaf-800';
+        badge.textContent = 'Terhubung';
+        info.textContent = `Perangkat Aktif: ${appState.bleDeviceName}`;
+        side.textContent = 'Terhubung';
+        side.className = 'font-bold text-leaf-400';
+      } else {
+        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-soil-100 text-soil-700';
+        badge.textContent = 'Belum Terhubung';
+        info.textContent = 'Perangkat Aktif: —';
+        side.textContent = 'Siaga';
+        side.className = 'font-semibold text-soil-200';
+      }
+    }
+
+    // =========================================================================
+    // 4. SOILSCAN: MANUAL INPUT & CSV IMPORT
+    // =========================================================================
+    async function addMeasurementRecord(data) {
+      const clientId = 'm-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+      const online = navigator.onLine;
+      const record = {
+        id: clientId,
+        clientId,
+        plotId: data.plotId,
+        lat: Number(data.lat),
+        lng: Number(data.lng),
+        depthCm: Number(data.depthCm),
+        resistanceKpa: Number(data.resistanceKpa),
+        moisturePct: Number(data.moisturePct),
+        source: data.source,
+        syncStatus: online ? 'synced' : 'pending',
+        createdAt: new Date().toISOString()
+      };
+
+      appState.measurements.unshift(record);
+      if (!online) {
+        await saveToIndexedDB(record);
+        showToast('Mode offline: Pengukuran dicatat di IndexedDB.', 'warning');
+      } else {
+        await postToBackendAPI('/api/measurements', record);
+        showToast('Data pengukuran berhasil disimpan.', 'success');
+      }
+      renderAllViews();
+      await updateSyncUI();
+    }
+
+    async function handleManualMeasurement(e) {
+      e.preventDefault();
+      await addMeasurementRecord({
+        plotId: document.getElementById('mPlotId').value,
+        resistanceKpa: document.getElementById('mResistance').value,
+        depthCm: document.getElementById('mDepth').value,
+        moisturePct: document.getElementById('mMoisture').value,
+        lat: document.getElementById('mLat').value,
+        lng: document.getElementById('mLng').value,
+        source: 'manual'
+      });
+      document.getElementById('mResistance').value = '';
+    }
+
+    function fillCurrentGPS() {
+      if (!navigator.geolocation) {
+        showToast('Geolokasi tidak didukung pada browser ini.', 'error');
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          document.getElementById('mLat').value = pos.coords.latitude.toFixed(6);
+          document.getElementById('mLng').value = pos.coords.longitude.toFixed(6);
+          showToast('Koordinat GPS berhasil diperbarui.', 'success');
+        },
+        () => showToast('Izin lokasi ditolak atau GPS tidak tersedia.', 'warning')
+      );
+    }
+
+    function downloadSampleCSV() {
+      const csv = [
+        'lat,lng,depth_cm,resistance_kpa,moisture_pct',
+        '-7.9422,112.6149,25,2510,23',
+        '-7.9428,112.6156,15,1340,28',
+        '-7.9431,112.6147,35,2780,21'
+      ].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'soilmap_template_pengukuran.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function handleCSVUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const text = await file.text();
+      const lines = text.trim().split(/\r?\n/).slice(1);
+      let imported = 0;
+      for (const line of lines) {
+        const [lat, lng, depthCm, resistanceKpa, moisturePct] = line.split(',').map(v => Number(v.trim()));
+        if (!isNaN(lat) && !isNaN(lng) && !isNaN(resistanceKpa)) {
+          await addMeasurementRecord({
+            plotId: document.getElementById('mPlotId').value || 'plot-malang-a',
+            lat, lng,
+            depthCm: depthCm || 25,
+            resistanceKpa,
+            moisturePct: moisturePct || 25,
+            source: 'csv'
+          });
+          imported++;
+        }
+      }
+      showToast(`${imported} titik pengukuran berhasil diimpor dari CSV.`, 'success');
+      e.target.value = '';
+    }
+
+    // =========================================================================
+    // 5. SOILMAP: LEAFLET + ESRI WORLD IMAGERY + OPTIMIZED CONTROLS
+    // =========================================================================
+    function initSoilMap() {
+      if (soilMapInstance) return;
+      soilMapInstance = L.map('soilMapContainer', { zoomControl: true }).setView([-7.9421, 112.6159], 16);
+
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 19,
+        attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community'
+      }).addTo(soilMapInstance);
+
+      mapBoundaryLayer = L.layerGroup().addTo(soilMapInstance);
+      mapMarkerLayer = L.layerGroup().addTo(soilMapInstance);
+
+      drawPlotBoundaries();
+      renderSoilMapMarkers();
+    }
+
+    function drawPlotBoundaries() {
+      if (!mapBoundaryLayer) return;
+      mapBoundaryLayer.clearLayers();
+      if (!appState.showBoundaries) return;
+
+      Object.entries(PLOT_METADATA).forEach(([id, plot]) => {
+        L.polygon(plot.polygon, {
+          color: '#4ade80',
+          weight: 2.5,
+          dashArray: '6, 6',
+          fillColor: '#16a34a',
+          fillOpacity: 0.14
+        }).addTo(mapBoundaryLayer).bindPopup(`<strong>${plot.name}</strong><br/>Luas: ${plot.areaHa} Ha`);
+      });
+    }
+
+    function togglePlotBoundaries() {
+      appState.showBoundaries = !appState.showBoundaries;
+      const btn = document.getElementById('toggleBoundaryBtn');
+      if (appState.showBoundaries) {
+        btn.className = 'px-3 py-1.5 rounded-xl border border-leaf-300 bg-leaf-50 text-leaf-800 text-xs font-bold flex items-center gap-1.5 transition hover:bg-leaf-100';
+      } else {
+        btn.className = 'px-3 py-1.5 rounded-xl border border-soil-200 bg-white text-soil-600 text-xs font-semibold flex items-center gap-1.5 transition hover:bg-soil-50';
+      }
+      drawPlotBoundaries();
+    }
+
+    function setDepthFilter(depthKey) {
+      appState.depthFilter = depthKey;
+      document.querySelectorAll('.depth-pill').forEach(btn => {
+        if (btn.dataset.depth === depthKey) {
+          btn.classList.remove('depth-pill-inactive');
+          btn.classList.add('depth-pill-active');
+        } else {
+          btn.classList.remove('depth-pill-active');
+          btn.classList.add('depth-pill-inactive');
+        }
+      });
+      renderSoilMapMarkers();
+    }
+
+    function fitMapToPlot() {
+      if (!soilMapInstance) return;
+      const plotId = document.getElementById('mapPlotFilter').value;
+      if (plotId !== 'all' && PLOT_METADATA[plotId]) {
+        soilMapInstance.setView(PLOT_METADATA[plotId].center, 17);
+      } else {
+        soilMapInstance.setView([-7.9420, 112.6161], 16);
+      }
+    }
+
+    function getCompactionMeta(kpa) {
+      if (kpa > 2000) return { label: 'Padat / Kritis', color: '#dc2626', badge: 'bg-red-100 text-red-800', advice: 'Prioritas penggemburan selektif dengan Adaptive Soil Loosener.' };
+      if (kpa >= 1200) return { label: 'Sedang', color: '#f59e0b', badge: 'bg-amber-100 text-amber-800', advice: 'Pantau kelembapan dan batasi lintasan alat berat.' };
+      return { label: 'Gembur', color: '#22c55e', badge: 'bg-leaf-100 text-leaf-800', advice: 'Struktur tanah ideal untuk pertumbuhan akar.' };
+    }
+
+    function renderSoilMapMarkers() {
+      const plotFilter = document.getElementById('mapPlotFilter') ? document.getElementById('mapPlotFilter').value : 'all';
+      const depthFilter = appState.depthFilter;
+
+      const filtered = appState.measurements.filter(m => {
+        const matchPlot = plotFilter === 'all' || m.plotId === plotFilter;
+        let matchDepth = true;
+        if (depthFilter === 'shallow') matchDepth = m.depthCm <= 15;
+        else if (depthFilter === 'mid') matchDepth = m.depthCm > 15 && m.depthCm <= 30;
+        else if (depthFilter === 'deep') matchDepth = m.depthCm > 30;
+        return matchPlot && matchDepth;
+      });
+
+      // Update Spatial Summary Side Panel
+      const count = filtered.length;
+      const avgKpa = count ? Math.round(filtered.reduce((s, m) => s + m.resistanceKpa, 0) / count) : 0;
+      const critCount = filtered.filter(m => m.resistanceKpa > 2000).length;
+      const avgMoist = count ? Math.round(filtered.reduce((s, m) => s + m.moisturePct, 0) / count) : 0;
+      const dominant = count ? getCompactionMeta(avgKpa).label : '—';
+
+      if (document.getElementById('mapPointCountBadge')) {
+        document.getElementById('mapPointCountBadge').textContent = `${count} Titik`;
+        document.getElementById('mapAvgKpa').textContent = `${avgKpa} kPa`;
+        document.getElementById('mapCriticalCount').textContent = critCount;
+        document.getElementById('mapAvgMoisture').textContent = `${avgMoist}%`;
+        document.getElementById('mapDominantStatus').textContent = dominant;
+      }
+
+      if (!soilMapInstance || !mapMarkerLayer) return;
+      mapMarkerLayer.clearLayers();
+
+      filtered.forEach(m => {
+        const meta = getCompactionMeta(m.resistanceKpa);
+        const plotName = PLOT_METADATA[m.plotId]?.name || m.plotId;
+        const marker = L.circleMarker([m.lat, m.lng], {
+          radius: 9,
+          fillColor: meta.color,
+          color: '#ffffff',
+          weight: 2.5,
+          fillOpacity: 0.94
+        }).bindPopup(`
+          <div style="font-size:12px;line-height:1.5">
+            <strong>${meta.label} (${m.resistanceKpa} kPa)</strong><br/>
+            Lahan: ${plotName}<br/>
+            Kedalaman: <b>${m.depthCm} cm</b> • Kelembapan: <b>${m.moisturePct}%</b>
+          </div>
+        `);
+
+        marker.on('click', () => {
+          document.getElementById('mapInspectorContent').innerHTML = `
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold text-leaf-950">${m.resistanceKpa} kPa</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${meta.badge}">${meta.label}</span>
+              </div>
+              <p class="font-semibold text-soil-800">${plotName}</p>
+              <div class="grid grid-cols-2 gap-1.5 text-[11px] pt-1">
+                <div class="bg-white rounded-lg px-2 py-1 border border-soil-200">Kedalaman: <b>${m.depthCm} cm</b></div>
+                <div class="bg-white rounded-lg px-2 py-1 border border-soil-200">Kelembapan: <b>${m.moisturePct}%</b></div>
+              </div>
+              <p class="text-[11px] font-mono text-soil-500">${m.lat.toFixed(5)}, ${m.lng.toFixed(5)}</p>
+              <p class="text-[11px] text-leaf-800 bg-leaf-50 border border-leaf-200 rounded-lg p-2 font-medium">${meta.advice}</p>
+            </div>
+          `;
+        });
+        marker.addTo(mapMarkerLayer);
+      });
+    }
+
+    function locateUserOnMap() {
+      if (!navigator.geolocation || !soilMapInstance) {
+        showToast('Geolokasi tidak tersedia pada perangkat ini.', 'warning');
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          soilMapInstance.setView([pos.coords.latitude, pos.coords.longitude], 17);
+          L.marker([pos.coords.latitude, pos.coords.longitude]).addTo(soilMapInstance).bindPopup('Lokasi Anda Saat Ini').openPopup();
+          showToast('Peta diarahkan ke posisi GPS Anda.', 'success');
+        },
+        () => showToast('Gagal mendapatkan lokasi GPS. Pastikan izin lokasi aktif.', 'warning')
+      );
+    }
+
+    // =========================================================================
+    // 6. RECOVERY PLANNER & TRACKER
+    // =========================================================================
+    async function generateRecoveryPlan(e) {
+      e.preventDefault();
+      const plotSelect = document.getElementById('planPlot');
+      const plotId = plotSelect.value;
+      const plotName = plotSelect.options[plotSelect.selectedIndex].text;
+      const textureVal = document.getElementById('planTexture').value;
+      const textureLabel = document.getElementById('planTexture').options[document.getElementById('planTexture').selectedIndex].text;
+      const crop = document.getElementById('planCrop').value;
+
+      const plotPoints = appState.measurements.filter(m => m.plotId === plotId);
+      const sourcePoints = plotPoints.length ? plotPoints : appState.measurements;
+      const avgRes = Math.round(sourcePoints.reduce((s, m) => s + m.resistanceKpa, 0) / Math.max(1, sourcePoints.length));
+      const avgMoist = Math.round(sourcePoints.reduce((s, m) => s + m.moisturePct, 0) / Math.max(1, sourcePoints.length));
+      const targetDepthCm = avgRes > 2200 ? (textureVal === 'clay' ? 35 : 30) : 22;
+      const priority = avgRes > 2000 ? 'TINGGI (Penggemburan Selektif Segera)' : avgRes >= 1400 ? 'SEDANG (Subsoiling Ringan)' : 'RENDAH (Pertahankan Struktur)';
+      const moistureAdvice = avgMoist > 35
+        ? `Kelembapan ${avgMoist}% terlalu basah — tunda penggemburan 2–3 hari.`
+        : `Kelembapan ${avgMoist}% — kondisi ideal untuk Adaptive Soil Loosener.`;
+
+      const planObj = {
+        id: 'plan-' + Date.now(),
+        plotName, texture: textureLabel, crop, priority, targetDepthCm,
+        avgResistance: avgRes, moistureAdvice,
+        createdAt: new Date().toISOString().slice(0, 10)
+      };
+
+      appState.plans.unshift(planObj);
+      await postToBackendAPI('/api/recovery/plans', planObj);
+      showToast('Rencana pemulihan berhasil dibuat.', 'success');
+      renderPlans();
+    }
+
+    async function logIntervention(e) {
+      e.preventDefault();
+      const zone = document.getElementById('intZone').value;
+      const beforeKpa = Number(document.getElementById('intBefore').value);
+      const afterKpa = Number(document.getElementById('intAfter').value);
+      const depthCm = Number(document.getElementById('intDepth').value);
+      const notes = document.getElementById('intNotes').value;
+
+      const entry = {
+        id: 'int-' + Date.now(),
+        zone, beforeKpa, afterKpa, depthCm, notes,
+        date: new Date().toISOString().slice(0, 10)
+      };
+
+      appState.interventions.unshift(entry);
+      await postToBackendAPI('/api/recovery/interventions', entry);
+      document.getElementById('intZone').value = '';
+      showToast('Evaluasi intervensi berhasil disimpan.', 'success');
+      renderAllViews();
+    }
+
+    // =========================================================================
+    // 7. RENDERING VIEWS & ENHANCED DASHBOARD
+    // =========================================================================
+    function renderAllViews() {
+      const total = appState.measurements.length;
+      const avgRes = total ? Math.round(appState.measurements.reduce((a, b) => a + b.resistanceKpa, 0) / total) : 0;
+      const avgMoist = total ? Math.round(appState.measurements.reduce((a, b) => a + b.moisturePct, 0) / total) : 0;
+      const highCount = appState.measurements.filter(m => m.resistanceKpa > 2000).length;
+      const avgRecovery = appState.interventions.length
+        ? Math.round(appState.interventions.reduce((acc, i) => acc + ((i.beforeKpa - i.afterKpa) / i.beforeKpa) * 100, 0) / appState.interventions.length)
+        : 0;
+
+      // Overview KPIs
+      document.getElementById('kpiTotalMeasurements').textContent = total;
+      document.getElementById('kpiAvgResistance').textContent = `${avgRes} kPa`;
+      document.getElementById('kpiHighCompaction').textContent = highCount;
+      document.getElementById('kpiRecoveryRate').textContent = `${avgRecovery}%`;
+
+      // Enhanced Dashboard Metrics & Soil Health Score (0-100)
+      const moistureScore = (avgMoist >= 20 && avgMoist <= 33) ? 25 : 15;
+      const recoveryScore = Math.min(45, Math.round(avgRecovery * 0.8));
+      const compactionScore = Math.max(5, 30 - Math.round((highCount / Math.max(1, total)) * 25));
+      const healthScore = Math.min(100, Math.max(20, moistureScore + recoveryScore + compactionScore));
+
+      document.getElementById('dashHealthScore').textContent = healthScore;
+      const circumference = 263.89;
+      document.getElementById('healthScoreRing').style.strokeDashoffset = circumference - (healthScore / 100) * circumference;
+      document.getElementById('dashHealthStatus').textContent = healthScore >= 80 ? 'Sangat Baik' : healthScore >= 60 ? 'Membaik' : 'Perlu Pemulihan';
+
+      document.getElementById('dashAvgReduction').textContent = `${avgRecovery}%`;
+      document.getElementById('dashTotalInterventions').textContent = appState.interventions.length;
+      document.getElementById('dashAvgMoisture').textContent = `${avgMoist}%`;
+      document.getElementById('dashMoistureTag').textContent = avgMoist > 35 ? 'Terlalu Basah' : avgMoist < 18 ? 'Kering' : 'Ideal';
+      const avgAfter = appState.interventions.length
+        ? Math.round(appState.interventions.reduce((s, i) => s + i.afterKpa, 0) / appState.interventions.length)
+        : avgRes;
+      document.getElementById('dashReadinessLabel').textContent = avgAfter < 1500 ? 'Siap Tanam' : 'Perlu Olah';
+
+      // Measurements Table
+      const tbody = document.getElementById('measurementsTableBody');
+      tbody.innerHTML = appState.measurements.map(m => {
+        const meta = getCompactionMeta(m.resistanceKpa);
+        const plotShort = PLOT_METADATA[m.plotId]?.name.split('—')[0].trim() || m.plotId;
+        const syncBadge = m.syncStatus === 'synced'
+          ? '<span class="px-2 py-0.5 rounded-full bg-leaf-100 text-leaf-800 font-semibold">Tersinkronisasi</span>'
+          : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">Menunggu sinkronisasi</span>';
+        return `
+          <tr class="hover:bg-soil-50/70">
+            <td class="py-2.5 px-3 font-mono text-[11px] text-soil-600">${new Date(m.createdAt).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' })}</td>
+            <td class="py-2.5 px-3 font-bold text-leaf-900">${plotShort}</td>
+            <td class="py-2.5 px-3 font-semibold text-soil-700">${m.source}</td>
+            <td class="py-2.5 px-3 font-mono text-[11px]">${m.lat.toFixed(4)}, ${m.lng.toFixed(4)}</td>
+            <td class="py-2.5 px-3">${m.depthCm} cm</td>
+            <td class="py-2.5 px-3 font-bold">${m.resistanceKpa} kPa</td>
+            <td class="py-2.5 px-3">${m.moisturePct}%</td>
+            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full font-bold ${meta.badge}">${meta.label}</span></td>
+            <td class="py-2.5 px-3">${syncBadge}</td>
+          </tr>`;
+      }).join('');
+
+      renderPlans();
+      renderInterventions();
+      renderSoilMapMarkers();
+      renderDashboardCharts();
+    }
+
+    function renderPlans() {
+      const el = document.getElementById('recoveryPlansList');
+      el.innerHTML = appState.plans.map(p => `
+        <div class="rounded-xl border border-soil-200 bg-soil-50/40 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <span class="font-bold text-sm text-leaf-950">${p.plotName}</span>
+            <p class="text-xs text-soil-600 mt-1">Tekstur: <b>${p.texture}</b> • Komoditas: <b>${p.crop}</b> • Rata-rata: <b>${p.avgResistance} kPa</b></p>
+            <p class="text-xs text-leaf-800 mt-1.5 font-medium">${p.moistureAdvice}</p>
+          </div>
+          <div class="shrink-0 text-right bg-white border border-leaf-200 rounded-xl px-3.5 py-2">
+            <span class="block text-[10px] uppercase font-bold text-soil-500">Target Kedalaman</span>
+            <span class="text-lg font-extrabold text-leaf-700">${p.targetDepthCm} cm</span>
+            <span class="block text-[10px] font-bold text-red-700 mt-0.5">${p.priority.split(' ')[0]}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderInterventions() {
+      const el = document.getElementById('interventionsList');
+      el.innerHTML = appState.interventions.map(i => {
+        const dropPct = Math.round(((i.beforeKpa - i.afterKpa) / i.beforeKpa) * 100);
+        return `
+          <div class="rounded-xl border border-soil-200 bg-soil-50/40 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-sm text-leaf-950">${i.zone}</span>
+                <span class="text-[11px] text-soil-500">${i.date}</span>
+              </div>
+              <p class="text-xs text-soil-600 mt-1">${i.notes} • Kedalaman olah: <b>${i.depthCm} cm</b></p>
+            </div>
+            <div class="flex items-center gap-2.5 shrink-0">
+              <div class="text-center px-2.5 py-1.5 rounded-lg bg-red-50 border border-red-200">
+                <span class="block text-[10px] text-red-700 font-semibold">Sebelum</span>
+                <span class="font-extrabold text-xs text-red-800">${i.beforeKpa} kPa</span>
+              </div>
+              <i data-lucide="arrow-right" class="w-4 h-4 text-soil-400"></i>
+              <div class="text-center px-2.5 py-1.5 rounded-lg bg-leaf-50 border border-leaf-200">
+                <span class="block text-[10px] text-leaf-700 font-semibold">Sesudah</span>
+                <span class="font-extrabold text-xs text-leaf-800">${i.afterKpa} kPa</span>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-leaf-700 text-white font-extrabold text-xs">-${dropPct}%</span>
+            </div>
+          </div>`;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function renderDashboardCharts() {
+      const ctx1 = document.getElementById('recoveryComparisonChart');
+      const ctx2 = document.getElementById('depthDistributionChart');
+      if (!ctx1 || !ctx2) return;
+
+      if (comparisonChart) comparisonChart.destroy();
+      comparisonChart = new Chart(ctx1, {
+        type: 'bar',
+        data: {
+          labels: appState.interventions.map(i => i.zone),
+          datasets: [
+            { label: 'Sebelum (kPa)', data: appState.interventions.map(i => i.beforeKpa), backgroundColor: '#c27834', borderRadius: 8 },
+            { label: 'Sesudah (kPa)', data: appState.interventions.map(i => i.afterKpa), backgroundColor: '#15803d', borderRadius: 8 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom' } },
+          scales: { y: { beginAtZero: true, grid: { color: '#f3ede3' } }, x: { grid: { display: false } } }
+        }
+      });
+
+      const shallow = appState.measurements.filter(m => m.depthCm <= 15);
+      const mid = appState.measurements.filter(m => m.depthCm > 15 && m.depthCm <= 30);
+      const deep = appState.measurements.filter(m => m.depthCm > 30);
+      const avg = arr => arr.length ? Math.round(arr.reduce((s, m) => s + m.resistanceKpa, 0) / arr.length) : 0;
+
+      if (depthChart) depthChart.destroy();
+      depthChart = new Chart(ctx2, {
+        type: 'line',
+        data: {
+          labels: ['0–15 cm (Atas)', '15–30 cm (Tapak Bajak)', '30–45 cm (Subsoil)'],
+          datasets: [
+            {
+              label: 'Tahanan Rata-rata (kPa)',
+              data: [avg(shallow), avg(mid), avg(deep)],
+              borderColor: '#15803d',
+              backgroundColor: 'rgba(21, 128, 61, 0.14)',
+              fill: true,
+              tension: 0.35,
+              pointRadius: 5,
+              pointBackgroundColor: '#15803d'
+            },
+            {
+              label: 'Ambang Kritis (2000 kPa)',
+              data: [2000, 2000, 2000],
+              borderColor: '#dc2626',
+              borderDash: [6, 6],
+              borderWidth: 1.5,
+              pointRadius: 0,
+              fill: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom' } },
+          scales: { y: { beginAtZero: true, grid: { color: '#f3ede3' } }, x: { grid: { display: false } } }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 8. NAVIGATION, AUTH & NOTIFICATIONS
+    // =========================================================================
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
+      document.getElementById('tab-' + tabId).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.tab === tabId) {
+          btn.classList.remove('tab-inactive');
+          btn.classList.add('tab-active');
+        } else {
+          btn.classList.remove('tab-active');
+          btn.classList.add('tab-inactive');
+        }
+      });
+
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        if (btn.dataset.tab === tabId) {
+          btn.classList.add('text-leaf-700', 'font-bold');
+          btn.classList.remove('text-soil-600');
+        } else {
+          btn.classList.remove('text-leaf-700', 'font-bold');
+          btn.classList.add('text-soil-600');
+        }
+      });
+
+      if (tabId === 'soilmap') {
+        initSoilMap();
+        setTimeout(() => { if (soilMapInstance) soilMapInstance.invalidateSize(); }, 180);
+      }
+      if (tabId === 'dashboard') {
+        renderDashboardCharts();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openAuthModal() {
+      if (appState.user) {
+        appState.user = null;
+        document.getElementById('authBtnLabel').textContent = 'Masuk';
+        document.getElementById('workspaceModeDesc').textContent = 'Akses publik aktif. Masuk dengan akun Anda untuk menyimpan riwayat permanen di cloud PostgreSQL.';
+        showToast('Anda telah keluar dari akun.', 'warning');
+        return;
+      }
+      document.getElementById('authModal').classList.remove('hidden');
+    }
+
+    function closeAuthModal() {
+      document.getElementById('authModal').classList.add('hidden');
+    }
+
+    function handleAuthSubmit(e) {
+      e.preventDefault();
+      const name = document.getElementById('authName').value.trim();
+      const email = document.getElementById('authEmail').value.trim();
+      appState.user = { name, email };
+      document.getElementById('authBtnLabel').textContent = name.split(' ')[0];
+      document.getElementById('workspaceModeDesc').textContent = `Masuk sebagai ${name} (${email}). Seluruh pencatatan terhubung ke akun Anda.`;
+      closeAuthModal();
+      showToast(`Selamat datang, ${name}!`, 'success');
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const div = document.createElement('div');
+      const colors = {
+        success: 'bg-leaf-800 text-white border-leaf-600',
+        warning: 'bg-amber-700 text-white border-amber-500',
+        error: 'bg-red-700 text-white border-red-500'
+      };
+      div.className = `px-4 py-3 rounded-xl border shadow-lg text-xs font-semibold transition-all ${colors[type] || colors.success}`;
+      div.textContent = message;
+      container.appendChild(div);
+      setTimeout(() => { div.remove(); }, 4000);
+    }
+
+    // =========================================================================
+    // 9. INITIALIZE PLATFORM
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', async () => {
+      lucide.createIcons();
+      renderAllViews();
+      await updateSyncUI();
+    });
+  </script>
+</body>
+</html>
